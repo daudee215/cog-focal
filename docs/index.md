@@ -3,7 +3,15 @@
 Streaming focal/neighborhood raster operations on Cloud-Optimized GeoTIFFs with
 ghost-buffered tile boundary correction.
 
-See the [README](../README.md) for installation and quickstart.
+Install from source: `pip install .`
+
+Quickstart:
+
+```python
+from cog_focal import focal_op, slope_kernel
+
+focal_op("dem.tif", "slope.tif", slope_kernel, kernel_radius=1)
+```
 
 ## API reference
 

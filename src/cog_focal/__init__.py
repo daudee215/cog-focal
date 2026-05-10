@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""cog-focal — Streaming focal/neighborhood raster operations with ghost-buffered tile boundary correction.
+"""cog-focal: streaming focal/neighborhood raster operations with ghost-buffered tile correction.
 
 Ghost-buffered streaming ensures that focal operations (slope, aspect, hillshade,
 mean, std, and user-defined kernels) produce zero seam artifacts at tile boundaries
@@ -14,14 +14,14 @@ References
 """
 
 from cog_focal.focal import focal_op
+from cog_focal.ghost import compute_ghost_width
 from cog_focal.kernels import (
-    slope_kernel,
     aspect_kernel,
     hillshade_kernel,
     mean_kernel,
+    slope_kernel,
     std_kernel,
 )
-from cog_focal.ghost import compute_ghost_width
 
 __all__ = [
     "focal_op",

@@ -2,14 +2,13 @@
 """Unit tests for the focal_op streaming engine — seam-artifact proof included."""
 from __future__ import annotations
 
-import math
 import numpy as np
 import pytest
 import rasterio
-from rasterio.transform import from_origin
 from rasterio.crs import CRS
+from rasterio.transform import from_origin
 
-from cog_focal import focal_op, slope_kernel, mean_kernel
+from cog_focal import focal_op, mean_kernel, slope_kernel
 
 
 def _write_dem(path, data, nodata=-9999.0, cell_size=30.0):

@@ -3,8 +3,8 @@
 
 Each kernel is a callable with the signature::
 
-    kernel(data: np.ndarray, nodata: float | None, cell_size_x: float, cell_size_y: float)
-        -> np.ndarray
+    kernel(data: npt.NDArray[Any], nodata: float | None, cell_size_x: float, cell_size_y: float)
+        -> npt.NDArray[Any]
 
 where ``data`` is a 2-D float64 array of the ghost-buffered tile (H, W) and the
 return value is a 2-D array of the same shape.  The caller trims the ghost border
@@ -16,27 +16,27 @@ contains a nodata pixel should itself be set to the output nodata value.
 from __future__ import annotations
 
 import math
-from typing import Callable
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 # Type alias for a focal kernel callable.
-KernelFn = Callable[[np.ndarray, float | None, float, float], np.ndarray]
+KernelFn = Callable[["npt.NDArray[Any]", "float | None", float, float], "npt.NDArray[Any]"]
 
 
-def _nodata_mask(data: np.ndarray, nodata: float | None) -> np.ndarray:
+def _nodata_mask(data: npt.NDArray[Any], nodata: float | None) -> npt.NDArray[np.bool_]:
     """Return a boolean mask: True where data == nodata (or NaN)."""
     if nodata is not None and not math.isnan(nodata):
-        return data == nodata
-    return np.isnan(data)
+        return np.asarray(data == nodata, dtype=bool)
+    return np.asarray(np.isnan(data), dtype=bool)
 
 
-def _any_nodata_in_3x3(mask: np.ndarray) -> np.ndarray:
+def _any_nodata_in_3x3(mask: npt.NDArray[Any]) -> npt.NDArray[np.bool_]:
     """Return True for every (i,j) if any pixel in its 3×3 neighbourhood is nodata."""
-    from numpy.lib.stride_tricks import as_strided  # noqa: PLC0415
-
     h, w = mask.shape
-    result = np.zeros((h, w), dtype=bool)
+    result: npt.NDArray[np.bool_] = np.zeros((h, w), dtype=bool)
     for dr in (-1, 0, 1):
         for dc in (-1, 0, 1):
             r0 = max(0, dr)
@@ -48,11 +48,11 @@ def _any_nodata_in_3x3(mask: np.ndarray) -> np.ndarray:
 
 
 def slope_kernel(
-    data: np.ndarray,
+    data: npt.NDArray[Any],
     nodata: float | None,
     cell_size_x: float,
     cell_size_y: float,
-) -> np.ndarray:
+) -> npt.NDArray[Any]:
     """Compute slope in degrees using the Horn (1981) 3×3 finite-difference method.
 
     Matches gdaldem slope output for interior pixels.  Edge pixels (outer ring)
@@ -80,7 +80,10 @@ def slope_kernel(
     arr[nd_mask] = np.nan
 
     # Pad with NaN so the stencil works at the array boundary
-    padded = np.pad(arr, 1, mode="edge")
+    # Constant-NaN padding so pixels at the raster border (where no real
+    # north/south/east/west neighbour exists) propagate NaN through the
+    # Horn stencil and are correctly masked in the output.
+    padded = np.pad(arr, 1, mode="constant", constant_values=np.nan)
 
     # Horn (1981) coefficients
     dz_dx = (
@@ -98,15 +101,15 @@ def slope_kernel(
     # Propagate nodata
     out_nd = _any_nodata_in_3x3(nd_mask)
     slope[out_nd] = np.nan
-    return slope
+    return slope  # type: ignore[no-any-return]
 
 
 def aspect_kernel(
-    data: np.ndarray,
+    data: npt.NDArray[Any],
     nodata: float | None,
     cell_size_x: float,
     cell_size_y: float,
-) -> np.ndarray:
+) -> npt.NDArray[Any]:
     """Compute aspect in degrees clockwise from north (0–360, flat=−1).
 
     Uses the same Horn (1981) finite-difference stencil as slope_kernel.
@@ -127,7 +130,7 @@ def aspect_kernel(
     nd_mask = _nodata_mask(arr, nodata)
     arr[nd_mask] = np.nan
 
-    padded = np.pad(arr, 1, mode="edge")
+    padded = np.pad(arr, 1, mode="constant", constant_values=np.nan)
 
     dz_dx = (
         (padded[0:-2, 2:] + 2 * padded[1:-1, 2:] + padded[2:, 2:])
@@ -139,9 +142,9 @@ def aspect_kernel(
         - (padded[0:-2, 0:-2] + 2 * padded[0:-2, 1:-1] + padded[0:-2, 2:])
     ) / (8.0 * cell_size_y)
 
-    aspect = np.degrees(np.arctan2(dz_dy, -dz_dx))
-    # Convert to 0–360, clockwise from north
-    aspect = np.where(aspect < 0, 90.0 - aspect, np.where(aspect > 90.0, 360.0 - aspect + 90.0, 90.0 - aspect))
+    # atan2(dzdx, -dzdy) matches gdaldem convention: 0=N, 90=E, 180=S, 270=W
+    aspect = np.degrees(np.arctan2(dz_dx, -dz_dy))
+    aspect = np.where(aspect < 0, aspect + 360.0, aspect)
     # Flat areas (both gradients ~0)
     flat = (np.abs(dz_dx) < 1e-10) & (np.abs(dz_dy) < 1e-10)
     aspect[flat] = -1.0
@@ -152,14 +155,14 @@ def aspect_kernel(
 
 
 def hillshade_kernel(
-    data: np.ndarray,
+    data: npt.NDArray[Any],
     nodata: float | None,
     cell_size_x: float,
     cell_size_y: float,
     azimuth: float = 315.0,
     altitude: float = 45.0,
     z_factor: float = 1.0,
-) -> np.ndarray:
+) -> npt.NDArray[Any]:
     """Compute hillshade (0–255) using the standard Lambertian reflectance model.
 
     Parameters
@@ -183,7 +186,7 @@ def hillshade_kernel(
     nd_mask = _nodata_mask(data, nodata)
     arr[nd_mask] = np.nan
 
-    padded = np.pad(arr, 1, mode="edge")
+    padded = np.pad(arr, 1, mode="constant", constant_values=np.nan)
 
     dz_dx = (
         (padded[0:-2, 2:] + 2 * padded[1:-1, 2:] + padded[2:, 2:])
@@ -210,16 +213,16 @@ def hillshade_kernel(
 
     out_nd = _any_nodata_in_3x3(nd_mask)
     hs[out_nd] = np.nan
-    return hs
+    return hs  # type: ignore[no-any-return]
 
 
 def mean_kernel(
-    data: np.ndarray,
+    data: npt.NDArray[Any],
     nodata: float | None,
     cell_size_x: float,
     cell_size_y: float,
     radius: int = 1,
-) -> np.ndarray:
+) -> npt.NDArray[Any]:
     """Compute focal mean over a (2*radius+1)×(2*radius+1) neighbourhood.
 
     Parameters
@@ -249,22 +252,22 @@ def mean_kernel(
     # Propagate nodata: any NaN in neighbourhood → output NaN
     has_nd = np.any(
         sliding_window_view(
-            np.pad(nd_mask.astype(float), radius, mode="constant", constant_values=1.0),
+            np.pad(nd_mask.astype(float), radius, mode="constant", constant_values=0.0),
             (k, k),
         ).reshape(data.shape[0], data.shape[1], -1) > 0,
         axis=2,
     )
     result[has_nd] = np.nan
-    return result
+    return result  # type: ignore[no-any-return]
 
 
 def std_kernel(
-    data: np.ndarray,
+    data: npt.NDArray[Any],
     nodata: float | None,
     cell_size_x: float,
     cell_size_y: float,
     radius: int = 1,
-) -> np.ndarray:
+) -> npt.NDArray[Any]:
     """Compute focal standard deviation over a (2*radius+1)×(2*radius+1) neighbourhood.
 
     Parameters
@@ -291,10 +294,10 @@ def std_kernel(
 
     has_nd = np.any(
         sliding_window_view(
-            np.pad(nd_mask.astype(float), radius, mode="constant", constant_values=1.0),
+            np.pad(nd_mask.astype(float), radius, mode="constant", constant_values=0.0),
             (k, k),
         ).reshape(data.shape[0], data.shape[1], -1) > 0,
         axis=2,
     )
     result[has_nd] = np.nan
-    return result
+    return result  # type: ignore[no-any-return]

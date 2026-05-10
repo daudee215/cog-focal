@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pathlib
+
 import pytest
 
 DATA_DIR = pathlib.Path(__file__).parent / "data"

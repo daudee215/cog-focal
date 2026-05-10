@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import math
-import numpy as np
-import pytest
 
-from cog_focal.kernels import (
-    slope_kernel, aspect_kernel, hillshade_kernel, mean_kernel, std_kernel
-)
+import numpy as np
+
+from cog_focal.kernels import aspect_kernel, hillshade_kernel, mean_kernel, slope_kernel, std_kernel
 
 CELL = 30.0  # metres
 

@@ -12,8 +12,6 @@ causes seam artifacts; reading more is wasteful but correct.
 """
 from __future__ import annotations
 
-import math
-
 
 def compute_ghost_width(kernel_radius: int) -> int:
     """Return the minimum ghost buffer width for a focal kernel.

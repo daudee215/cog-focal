@@ -2,12 +2,10 @@
 """Integration tests: end-to-end pipeline on reference data."""
 from __future__ import annotations
 
-import math
 import numpy as np
-import pytest
 import rasterio
 
-from cog_focal import focal_op, slope_kernel, aspect_kernel, hillshade_kernel, mean_kernel
+from cog_focal import aspect_kernel, focal_op, hillshade_kernel, mean_kernel, slope_kernel
 
 
 class TestEndToEnd:

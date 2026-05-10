@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import os
 import tempfile
+
 import numpy as np
 import pytest
 import rasterio
-from rasterio.transform import from_origin
 from rasterio.crs import CRS
+from rasterio.transform import from_origin
 
-from cog_focal import focal_op, slope_kernel, mean_kernel
+from cog_focal import focal_op, mean_kernel, slope_kernel
 
 
 def _make_large_dem(path: str, n_rows: int = 4096, n_cols: int = 4096,

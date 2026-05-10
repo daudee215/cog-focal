@@ -16,9 +16,10 @@ from __future__ import annotations
 
 import concurrent.futures
 import os
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import rasterio
 from rasterio.transform import Affine
 from rasterio.windows import Window
@@ -36,7 +37,7 @@ def focal_op(
     nodata_out: float | None = None,
     dtype_out: str = "float32",
     workers: int = 1,
-    **kernel_kwargs: Any,
+    **kernel_kwargs: object,
 ) -> None:
     """Apply a focal kernel to a raster with ghost-buffered tile streaming.
 
@@ -102,6 +103,11 @@ def focal_op(
         raster_w = src.width
         raster_h = src.height
 
+        # TIFF block sizes must be >= 16 and multiples of 16.
+        # Clamp independently of processing tile_size so small tile_size
+        # values used in tests (e.g. 8) don't raise RasterBlockError.
+        out_block = max(16, ((tile_size + 15) // 16) * 16)
+
         out_profile = src.profile.copy()
         out_profile.update(
             count=1,
@@ -109,8 +115,8 @@ def focal_op(
             nodata=out_nodata,
             compress="deflate",
             tiled=True,
-            blockxsize=tile_size,
-            blockysize=tile_size,
+            blockxsize=out_block,
+            blockysize=out_block,
             interleave="band",
         )
 
@@ -125,7 +131,7 @@ def focal_op(
 
             def _process_tile(
                 tile: tuple[int, int, int, int],
-            ) -> tuple[int, int, int, int, np.ndarray]:
+            ) -> tuple[int, int, int, int, npt.NDArray[Any]]:
                 col_off, row_off, tw, th = tile
                 gc, gr, gw, gh, out_col, out_row, ow, oh = compute_ghost_window(
                     col_off, row_off, tw, th, ghost, raster_w, raster_h
