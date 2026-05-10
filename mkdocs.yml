@@ -1,0 +1,18 @@
+site_name: cog-focal
+site_url: https://daudee215.github.io/cog-focal
+repo_url: https://github.com/daudee215/cog-focal
+theme:
+  name: material
+  palette:
+    primary: teal
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+nav:
+  - Home: index.md
+  - ADR: adr/0001-architecture.md

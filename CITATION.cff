@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use cog-focal, please cite it as below."
+title: "cog-focal: Streaming focal raster operations with ghost-buffered tile boundary correction"
+version: "0.1.0"
+date-released: "2026-05-10"
+authors:
+  - family-names: Tasleem
+    given-names: Daud
+    email: daudtasleem215@gmail.com
+license: MIT
+repository-code: "https://github.com/daudee215/cog-focal"
+keywords:
+  - geospatial
+  - raster
+  - cloud-optimized-geotiff
+  - focal-operations
+  - slope
+  - aspect
+  - DEM
